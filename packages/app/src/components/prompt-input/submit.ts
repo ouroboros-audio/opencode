@@ -34,6 +34,7 @@ export type FollowupDraft = {
   agent: string
   model: { providerID: string; modelID: string }
   variant?: string
+  tools?: Record<string, boolean>
 }
 
 type FollowupSendInput = {
@@ -159,6 +160,7 @@ export async function sendFollowupDraft(input: FollowupSendInput) {
       messageID,
       parts: requestParts,
       variant: input.draft.variant,
+      tools: input.draft.tools,
     })
     return true
   } catch (err) {
@@ -176,6 +178,7 @@ type PromptSubmitInput = {
   commentCount: Accessor<number>
   autoAccept: Accessor<boolean>
   mode: Accessor<"normal" | "shell">
+  webSearchEnabled?: Accessor<boolean>
   working: Accessor<boolean>
   editor: () => HTMLDivElement | undefined
   queueScroll: () => void
@@ -403,6 +406,7 @@ export function createPromptSubmit(input: PromptSubmitInput) {
       agent,
       model,
       variant,
+      tools: { websearch: input.webSearchEnabled?.() ?? true },
     }
 
     const clearInput = () => {

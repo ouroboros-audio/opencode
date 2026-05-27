@@ -362,6 +362,12 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
       entries: [],
     }),
   )
+  const [webSearch, setWebSearch] = persisted(
+    Persist.global("prompt-websearch"),
+    createStore({
+      enabled: true,
+    }),
+  )
 
   const suggest = createMemo(() => !hasUserPrompt())
 
@@ -1101,6 +1107,10 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
   )
 
   const variants = createMemo(() => ["default", ...local.model.variant.list()])
+  const toggleWebSearch = () => {
+    setWebSearch("enabled", (enabled) => !enabled)
+    restoreFocus()
+  }
   const accepting = createMemo(() => {
     const id = params.id
     if (!id) return permission.isAutoAcceptingDirectory(sdk.directory)
@@ -1113,6 +1123,7 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
     commentCount,
     autoAccept: () => accepting(),
     mode: () => store.mode,
+    webSearchEnabled: () => webSearch.enabled,
     working,
     editor: () => editorRef,
     queueScroll,
@@ -1569,6 +1580,12 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
                     <ComposerPickerTrigger state={newProjectTriggerState()} />
                   </Show>
                   <ComposerModelControl state={modelControlState()} />
+                  <ComposerWebSearchToggle
+                    variant="v2"
+                    enabled={webSearch.enabled}
+                    onToggle={toggleWebSearch}
+                    style={control()}
+                  />
                 </div>
                 <Tooltip placement="top" inactive={!working() && blank()} value={tip()}>
                   <IconButton
@@ -1917,6 +1934,12 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
                             </TooltipKeybind>
                           </div>
                         </Show>
+                        <ComposerWebSearchToggle
+                          variant="legacy"
+                          enabled={webSearch.enabled}
+                          onToggle={toggleWebSearch}
+                          style={control()}
+                        />
                       </Show>
                     </Show>
                   </div>
@@ -1981,6 +2004,38 @@ type ComposerModelControlState = {
   style: JSX.CSSProperties | undefined
   onClose: () => void
   onUnpaidClick: () => void
+}
+
+function ComposerWebSearchToggle(props: {
+  variant: "legacy" | "v2"
+  enabled: boolean
+  style: JSX.CSSProperties | undefined
+  onToggle: () => void
+}) {
+  const v2 = () => props.variant === "v2"
+  return (
+    <Tooltip placement="top" gutter={4} value="Uses Parallel Web Search">
+      <button
+        data-action="prompt-websearch"
+        type="button"
+        aria-label="Toggle Parallel Web Search"
+        aria-pressed={props.enabled}
+        classList={{
+          "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none": true,
+          "hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover": v2(),
+          "hover:bg-surface-active focus-visible:bg-surface-active": !v2(),
+          "text-v2-icon-icon-base": v2() && props.enabled,
+          "text-v2-icon-icon-muted opacity-50": v2() && !props.enabled,
+          "text-text-base": !v2() && props.enabled,
+          "text-text-weak opacity-60": !v2() && !props.enabled,
+        }}
+        style={props.style}
+        onClick={props.onToggle}
+      >
+        <Icon name="magnifying-glass" size="small" />
+      </button>
+    </Tooltip>
+  )
 }
 
 function ComposerPickerTrigger(props: ComponentProps<"button"> & { state: ComposerPickerTriggerState }) {

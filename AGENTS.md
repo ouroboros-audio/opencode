@@ -2,6 +2,43 @@
 - The default branch in this repo is `dev`.
 - Local `main` ref may not exist; use `dev` or `origin/dev` for diffs.
 
+## Private Fork Workflow
+
+This checkout is the `ouroboros-audio/opencode` fork. The working integration branch is `private/dev`.
+
+Remote roles:
+
+- `origin` is the private fork at `https://github.com/ouroboros-audio/opencode.git`.
+- `upstream` is the source repository at `https://github.com/anomalyco/opencode.git`.
+- Treat `upstream/dev` as the source branch to sync from.
+
+Branch policy:
+
+- Keep `private/dev` as the private integration branch for local builds and installs.
+- Do not rebase `private/dev` unless the user explicitly asks. Sync upstream with a merge from `upstream/dev`.
+- Put separable feature work on feature branches first, then merge those branches into `private/dev`.
+- Preserve feature branches if they may become pull requests upstream.
+- Before judging branch state, run `git fetch --all --prune`.
+- Use `git rev-list --left-right --count private/dev...upstream/dev` to see private commits vs upstream commits.
+- Use `git rev-list --left-right --count private/dev...origin/private/dev` to see local unpublished commits on the fork.
+
+Current private differences on `private/dev` include:
+
+- Private/local build cleanup support.
+- Desktop menu and shortcut support for opening the opencode config file.
+- Parallel web search enabled by default at runtime.
+- A prompt composer web search toggle that persists its state and sends `tools.websearch` per prompt.
+
+After merging upstream or changing desktop/app behavior:
+
+- Run focused package checks from package directories, not from the repo root.
+- At minimum for desktop-facing app changes, run `bun typecheck` in `packages/app`, `packages/opencode`, and `packages/desktop` when those packages are affected.
+- Run focused tests for touched behavior when available.
+- Rebuild the desktop app from `packages/desktop` before installing.
+- If installing locally on macOS, replace `/Applications/OpenCode.app` with the packaged app and verify it still launches.
+
+Do not treat a locally installed app as proof that the branch is saved. Commit the source changes first, then build and install from the committed branch state.
+
 ## Commits and PR Titles
 
 Use conventional commit-style messages and PR titles: `type(scope): summary`.

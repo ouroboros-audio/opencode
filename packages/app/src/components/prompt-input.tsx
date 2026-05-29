@@ -1654,7 +1654,11 @@ export const PromptInput: Component<PromptInputProps> = (props) => {
               onMouseDown={(e) => {
                 const target = e.target
                 if (!(target instanceof HTMLElement)) return
-                if (target.closest('[data-action="prompt-attach"], [data-action="prompt-submit"]')) {
+                if (
+                  target.closest(
+                    '[data-action="prompt-attach"], [data-action="prompt-submit"], [data-action="prompt-websearch"]',
+                  )
+                ) {
                   return
                 }
                 editorRef?.focus()
@@ -2013,26 +2017,48 @@ function ComposerWebSearchToggle(props: {
   onToggle: () => void
 }) {
   const v2 = () => props.variant === "v2"
+  const label = () => (props.enabled ? "Parallel Web Search: on" : "Parallel Web Search: off")
+  const className = () => {
+    const base = "flex h-7 shrink-0 items-center gap-1 rounded-md px-2 transition-colors focus-visible:outline-none"
+    if (v2()) {
+      const v2Base = `${base} text-[13px] font-[440] leading-5 tracking-[-0.04px] text-v2-text-text-faint`
+      return props.enabled
+        ? `${v2Base} bg-v2-overlay-simple-overlay-hover hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover`
+        : `${v2Base} hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover`
+    }
+    const legacyBase = `${base} text-13-regular`
+    return props.enabled
+      ? `${legacyBase} bg-surface-active text-text-base hover:bg-surface-active focus-visible:bg-surface-active`
+      : `${legacyBase} text-text-weak hover:bg-surface-active focus-visible:bg-surface-active`
+  }
+  const iconClass = () => {
+    if (props.enabled) return v2() ? "shrink-0 text-v2-icon-icon-base" : "shrink-0 text-icon-base"
+    return v2() ? "shrink-0 text-v2-icon-icon-muted" : "shrink-0 text-icon-weak"
+  }
+
+  const handlePointer = (event: MouseEvent) => {
+    event.stopPropagation()
+  }
+
+  const handleClick = (event: MouseEvent) => {
+    event.stopPropagation()
+    props.onToggle()
+  }
+
   return (
-    <Tooltip placement="top" gutter={4} value="Uses Parallel Web Search">
+    <Tooltip placement="top" gutter={4} value={`${label()} - Uses Parallel Web Search`}>
       <button
         data-action="prompt-websearch"
         type="button"
         aria-label="Toggle Parallel Web Search"
         aria-pressed={props.enabled}
-        classList={{
-          "flex size-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none": true,
-          "hover:bg-v2-overlay-simple-overlay-hover focus-visible:bg-v2-overlay-simple-overlay-hover": v2(),
-          "hover:bg-surface-active focus-visible:bg-surface-active": !v2(),
-          "text-v2-icon-icon-base": v2() && props.enabled,
-          "text-v2-icon-icon-muted opacity-50": v2() && !props.enabled,
-          "text-text-base": !v2() && props.enabled,
-          "text-text-weak opacity-60": !v2() && !props.enabled,
-        }}
+        class={className()}
         style={props.style}
-        onClick={props.onToggle}
+        onMouseDown={handlePointer}
+        onClick={handleClick}
       >
-        <Icon name="magnifying-glass" size="small" />
+        <Icon name="magnifying-glass" size="small" class={iconClass()} />
+        <span class="truncate">Web</span>
       </button>
     </Tooltip>
   )
